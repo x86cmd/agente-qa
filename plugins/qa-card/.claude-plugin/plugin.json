@@ -1,0 +1,6 @@
+{
+  "name": "qa-card",
+  "version": "0.1.0",
+  "description": "Agente de QA: testa um card do Jira no navegador com Playwright e entrega relatório .md com evidências.",
+  "author": { "name": "x86cmd" }
+}

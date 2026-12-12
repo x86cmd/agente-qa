@@ -1,0 +1,16 @@
+{
+  "name": "x86cmd-agentes",
+  "owner": {
+    "name": "x86cmd"
+  },
+  "metadata": {
+    "description": "Agentes do Claude Code de x86cmd: QA de cards do Jira com Playwright."
+  },
+  "plugins": [
+    {
+      "name": "qa-card",
+      "source": "./plugins/qa-card",
+      "description": "Agente de QA: testa um card do Jira no navegador com Playwright e entrega relatório .md com evidências."
+    }
+  ]
+}
