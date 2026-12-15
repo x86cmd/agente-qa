@@ -12,23 +12,31 @@ Fluxo:
 
 ## Instalar
 
-Dentro do Claude Code:
+Num terminal comum (bash ou PowerShell), fora do Claude e do VS Code:
 
-```
-/plugin marketplace add x86cmd/agente-qa
-/plugin install qa-card@x86cmd-agentes
+```bash
+claude plugin marketplace add x86cmd/agente-qa
+claude plugin install qa-card@x86cmd-agentes
+claude plugin list   # o qa-card tem que aparecer
 ```
 
-Para atualizar: `/plugin marketplace update x86cmd-agentes`.
+Para atualizar:
+
+```bash
+claude plugin marketplace update x86cmd-agentes
+claude plugin update qa-card@x86cmd-agentes
+```
+
+> Erro `/plugin isn't available in this environment`: o `/plugin` foi digitado no VS Code, no app ou no `claude -p`. Use os comandos acima no terminal.
 
 ## Usar
 
-```
-/qa-card PTF-1122
-/qa-card PTF-1122 http://localhost:3000
-```
+Abra o `claude` no terminal e digite:
 
-Quando instalado como plugin, o comando pode aparecer com o prefixo do plugin (`/qa-card:qa-card`).
+```
+/qa-card:qa-card PTF-1122
+/qa-card:qa-card PTF-1122 http://localhost:3000
+```
 
 ## O que você precisa ter
 
