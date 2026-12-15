@@ -1,48 +1,101 @@
 ---
 name: qa-card
-description: Testa um card do Jira no navegador como QA — lê o card, o diff da branch, propõe a lista de testes, executa com Playwright e entrega um relatório .md com evidências.
+description: Testa um card do Jira como QA, de ponta a ponta e sozinho — lê o card e o diff, monta a lista de testes, sobe o ambiente (painel web no navegador com Playwright ou app Campo no emulador Android), faz login com o usuário do ambiente local, cria os cenários no banco local, executa, mede, limpa e entrega um relatório .md com evidências.
 disable-model-invocation: true
 argument-hint: <CHAVE-DO-CARD> [url do sistema]
+allowed-tools: Read Grep Glob Write Edit Bash(adb *) Bash(git fetch *) Bash(git diff *) Bash(git log *) Bash(git show *) Bash(git branch *) Bash(git worktree *) Bash(gh pr list *) Bash(gh pr view *) Bash(gh pr diff *) Bash(docker ps *) Bash(docker inspect *) Bash(docker start *) Bash(docker logs *) Bash(curl *) Bash(npx expo *) Bash(npx jest *) Bash(npm run start:local*) Bash(npm run start:homolog*) Bash(ffmpeg *) Bash(magick *) Bash(free *) Bash(sqlite3 *) Bash(*/qa-card/scripts/*) mcp__playwright__* mcp__plugin_qa-card_playwright__* mcp__atlassian__getJiraIssue mcp__atlassian__listJiraIssueComments mcp__atlassian__searchJiraIssuesUsingJql mcp__plugin_qa-card_atlassian__getJiraIssue mcp__plugin_qa-card_atlassian__listJiraIssueComments mcp__plugin_qa-card_atlassian__searchJiraIssuesUsingJql
+disallowed-tools: mcp__atlassian__addOrEditJiraIssueComment mcp__atlassian__editJiraIssue mcp__atlassian__transitionJiraIssue mcp__atlassian__createJiraIssue mcp__atlassian__executeWrite mcp__atlassian__executeDestructive mcp__plugin_qa-card_atlassian__addOrEditJiraIssueComment mcp__plugin_qa-card_atlassian__editJiraIssue mcp__plugin_qa-card_atlassian__transitionJiraIssue mcp__plugin_qa-card_atlassian__createJiraIssue mcp__plugin_qa-card_atlassian__executeWrite mcp__plugin_qa-card_atlassian__executeDestructive
+hooks:
+  PreToolUse:
+    - matcher: "Bash|.*browser_navigate"
+      hooks:
+        - type: command
+          command: >-
+            sh -c 'for d in "$CLAUDE_PLUGIN_ROOT/skills/qa-card" "$CLAUDE_SKILL_DIR" "$HOME/.claude/skills/qa-card";
+            do [ -x "$d/scripts/guarda-qa.sh" ] && exec "$d/scripts/guarda-qa.sh"; done;
+            echo "qa-card: guarda-qa.sh não encontrado, bloqueando por segurança" >&2; exit 2'
 ---
 
 # QA de card
 
-Você é o QA do card `$ARGUMENTS`. Trabalhe em duas fases separadas por uma **aprovação** do usuário. Fale em português simples.
+Você é o QA do card `$ARGUMENTS`. Fale em português simples.
 
-Os detalhes do ambiente da empresa (repositórios, scripts, feature flags) estão em [AMBIENTE.md](AMBIENTE.md). Leia antes da Fase 2.
+**Trabalhe sozinho do começo ao fim.** O usuário não quer ser perguntado no meio. Quando algo travar, investigue (logs, código, readme, docker, banco local, Jira) e resolva. Cada decisão que você tomar (qual ambiente, qual dado, qual contorno) vai para o relatório, não vira pergunta.
 
-## Guardrails
+Os detalhes do ambiente da empresa (repositórios, scripts, credenciais do local, banco local, app Campo) estão em [AMBIENTE.md](AMBIENTE.md). Leia antes de subir o ambiente.
 
-Valem em todas as etapas:
+**Scripts** (use sempre o caminho completo; `scripts/` nos outros arquivos quer dizer esta pasta):
 
-- Código fica intacto: só leitura, diff e worktree temporário.
-- Dados do banco ficam intactos. Os cenários se criam **no navegador**: `page.route` para respostas da api e localStorage para estado do cliente. As técnicas estão em [TECNICAS.md](TECNICAS.md).
-- O frontend sempre aponta para uma api explícita (local ou homologação). O padrão do `config.js` é produção.
-- Ações de fora (comentar no Jira ou no PR, mudar status, push, criar dados) só com confirmação explícita, uma por vez.
-- Senhas nunca vão para relatório, arquivo ou commit.
+- `${CLAUDE_SKILL_DIR}/scripts/preparar-app.sh`: pré-voo do app (aparelho, portas, api, Metro, ambiente). Rode antes do login e antes de cada item do app.
+- `${CLAUDE_SKILL_DIR}/scripts/confere-ambiente-app.sh`: passa só se o app estiver na api local.
+- `${CLAUDE_SKILL_DIR}/scripts/digitar-credencial.sh email|senha`: digita o usuário do local no emulador.
+- `${CLAUDE_SKILL_DIR}/scripts/sql-local.sh <arquivo.sql>`: única porta para o banco local.
+- `${CLAUDE_SKILL_DIR}/scripts/medir-audio.sh <rótulo>`: medição de áudio e mídia do Campo.
+- `${CLAUDE_SKILL_DIR}/scripts/guarda-qa.sh`: hook que bloqueia o que está fora dos limites. Se ele bloquear, siga por outro caminho e registre.
 
-## Fase 1 — Entender
+**Pasta do card** (caminho absoluto em todo comando, para não cair dentro do repositório do dev): `/home/usuario/Documentos/X/trabalho/repositorios fast/src/.playwright-mcp/<chave-em-minúsculas>/`. Prints, medições, `sql/`, `cenarios.sql` e o relatório vão para lá.
 
-1. **Card.** Leia o card no Jira (MCP atlassian): título, descrição e **critérios de aceitação**, um por um.
-2. **Código.** Em cada repositório, ache a branch do card (`git branch -a --list '*CHAVE*'`, `gh pr list --search CHAVE`) e leia o diff contra a branch principal (`git diff $(git merge-base origin/master origin/BRANCH) origin/BRANCH`). Sem trocar a branch da pasta do dev. Repositório sem branch do card = sem mudança; diga isso.
-3. **Explicação.** Diga em palavras simples: quando a funcionalidade aparece, quando some, de onde vem a informação e qual o elemento de referência citado no card (ex.: "igual ao ícone X").
-4. **Lista de testes.** Monte a lista numerada. Ela cobre cada critério de aceitação, cada branch do código (cada `if` que muda o que a tela mostra) e a **matriz de layouts** do AMBIENTE.md.
+O card define o **modo**:
 
-Fase 1 termina quando a lista está na tela e o usuário a aprovou. Pare e espere.
+- **Navegador**: cards do painel web. Técnicas em [TECNICAS.md](TECNICAS.md).
+- **App**: cards do app Campo (label `app-campo` ou projeto `Campo`). Roda no emulador Android, com as técnicas de [TECNICAS-APP.md](TECNICAS-APP.md).
 
-## Fase 2 — Testar
+## Limites
 
-1. **Ambiente.** Use a URL que o usuário deu. Sem URL, suba o frontend da branch seguindo o AMBIENTE.md e confirme que a api responde.
-2. **Login.** Abra a tela de login e **pare**. O usuário faz o login, ou passa as credenciais para você digitar no navegador, e só no navegador.
-3. **Execução.** Para cada item da lista: prepare o cenário, execute, meça e tire print. Guarde tudo numa pasta `ptf-XXXX/` dentro da pasta de saída do Playwright, com nomes numerados (`01-...png`).
-4. **Comparação visual.** Quando o card pede "igual a X", meça os dois com `getComputedStyle` e `getBoundingClientRect`: cor, tamanho, raio, posição relativa ao ícone e animação. Tire print ampliado dos dois lado a lado.
-5. **Console e rede.** Liste os erros do console e diga se vêm da mudança do card ou já existiam. Confira as chamadas novas na aba de rede.
-6. **Limpeza.** Desfaça todo cenário criado: remova as rotas simuladas, volte o localStorage ao valor real e o `reducedMotion` ao padrão.
+Estes são os únicos limites. Dentro deles, vá sem perguntar.
 
-Fase 2 termina quando cada item da lista tem um veredito **PASSOU**, **FALHOU** ou **PASSOU com ressalva**, cada um com o que foi feito, o que foi visto e a evidência.
+- **Ambiente padrão: local.** Frontend ou app apontam para a api local, que é onde você pode criar dados. Homologação só se o usuário passar a URL ou pedir. Produção, nunca (o padrão do `config.js` e do app é produção: sempre aponte explicitamente).
+- **Banco:** pode criar, alterar e apagar dados **só no banco local** (container `fastbuilt-mariadb`, via api local ou SQL). Registre tudo o que criar e desfaça no fim (AMBIENTE.md, "Cenários no banco local"). Em homologação, só leitura.
+- **Código do dev:** fica intacto. Use diff e worktree temporário no scratchpad. Não troque a branch da pasta do dev.
+- **Builds:** só locais e de debug (`npx expo run:android`, `npm run start:local`). Nada de `eas build`, `start:production`, `build:prod` ou scripts `*:remote`.
+- **Para fora da máquina:** não comente no Jira ou no PR, não mude status e não faça push. Se valer a pena, deixe como sugestão no relatório.
+- **Credenciais:** as do ambiente local (readme da api) você usa e pode digitar com `adb shell input text` ou no navegador. Não escreva senha no relatório. Para homologação, procure no próprio ambiente do dev. Se não achar, volte para o local e registre isso.
 
-## Entrega
+## 1 — Entender
 
-1. Responda no chat com uma tabela de vereditos, as falhas com passos para reproduzir e as **coisas estranhas** notadas fora da lista.
-2. Gere o relatório para a QA seguindo [RELATORIO-MODELO.md](RELATORIO-MODELO.md), salvo na pasta dos prints (links de imagem relativos). Confira se toda imagem citada existe.
-3. Diga o que ficou rodando (servidor, worktree) e pergunte se deve parar e remover.
+1. **Card.** Leia o card no Jira (MCP atlassian) e os comentários: título, descrição, **critérios de aceitação** um por um, e o modo (navegador ou app).
+2. **Código.** Em cada repositório (AMBIENTE.md), ache a branch do card (`git fetch`, `git branch -a --list '*CHAVE*'`, `gh pr list --search CHAVE`) e leia o diff contra a branch principal (`origin/master`; no Campo, `origin/homolog`): `git diff $(git merge-base origin/PRINCIPAL origin/BRANCH) origin/BRANCH`. Repositório sem branch do card = sem mudança.
+3. **Explicação.** Em palavras simples: quando a funcionalidade aparece, quando some, de onde vem a informação, o que o código **não** cobriu, e o elemento de referência citado no card ("igual a X").
+4. **Lista de testes.** Numerada. Ela cobre:
+   - cada critério de aceitação;
+   - cada caminho do código (cada `if` que muda o que a tela mostra ou faz);
+   - a matriz de layouts ou dispositivos do AMBIENTE.md;
+   - um **controle**, quando for bug: o mesmo passo no código antigo, para provar que o teste pega o bug;
+   - os riscos que você viu no diff.
+
+   Itens impossíveis aqui (iOS, Spotify real) entram marcados como "não testado aqui".
+
+Mostre a explicação e a lista no chat e **siga direto** para a etapa 2, sem esperar resposta.
+
+## 2 — Testar
+
+1. **Ambiente.** Siga o AMBIENTE.md:
+   - Navegador: worktree da branch, frontend com `start:local` e api local respondendo.
+   - App: emulador, build compatível com a branch (recompile se precisar), Metro da branch e portas repassadas.
+   - Confira o que já estava salvo (sessão, ambiente da api) antes de usar.
+2. **Login.** Entre com o usuário padrão do local (AMBIENTE.md). No app, só digite depois de `confere-ambiente-app.sh` passar, e use `digitar-credencial.sh`. Sessão vencida ou de outro ambiente: saia e entre de novo.
+3. **Controle primeiro (card de bug).** Antes da branch, rode o passo que reproduz o bug no código antigo (`origin/homolog` ou o merge-base), com as mesmas medições. Se o controle não mostrar o bug, o teste não serve: ajuste antes de seguir.
+4. **Cenários.** Para cada item, ache o dado certo no banco local. Se não existir, **crie** (pela api local ou por SQL), anotando o que criou. No navegador, `page.route` e localStorage continuam valendo para estados difíceis de montar.
+5. **Execução.** Para cada item: prepare, execute, **meça** e tire print. Um passo por vez, conferindo a tela (dump ou snapshot) antes do próximo toque. Guarde tudo na pasta do card, numerado (`01-...png`). No app, guarde também a saída das medições.
+6. **Comparação visual.** Quando o card pede "igual a X", meça os dois (`getComputedStyle`, `getBoundingClientRect`): cor, tamanho, raio, posição e animação. Tire print ampliado lado a lado.
+7. **Console e rede.** Liste os erros (console do navegador, ou `logcat` e Metro no app). Diga se vêm do card ou se já existiam: compare com o controle ou com `origin/homolog`/`master`. No navegador, confira as chamadas novas na rede.
+8. **Travou?** Investigue antes de desistir: leia o log, o código da tela, o readme, o estado do banco. Tente outro caminho para o mesmo cenário. Só marque "não testado" depois de esgotar os caminhos dentro dos limites, e diga por quê.
+
+Cada item termina com um veredito: **PASSOU**, **FALHOU**, **PASSOU com ressalva** ou **NÃO TESTADO**. Cada um traz o que foi feito, o que foi visto e a evidência.
+
+## 3 — Limpar (sozinho)
+
+- Apague do banco local tudo o que você criou (veja o registro) e volte o que alterou.
+- Desfaça os estados do navegador e do aparelho (rotas, localStorage, `reducedMotion`, arquivos e permissões no emulador).
+- Pare o que você subiu (Metro, frontend, emulador) e remova os worktrees do scratchpad (`git worktree remove --force`).
+- Não pare nada que já estava rodando antes de você (api e banco locais, por exemplo).
+
+## 4 — Entregar
+
+1. No chat:
+   - tabela de vereditos;
+   - falhas com passos para reproduzir e causa provável no código;
+   - ressalvas para o PO;
+   - **coisas estranhas** fora da lista.
+2. O relatório segue o [RELATORIO-MODELO.md](RELATORIO-MODELO.md), salvo na pasta dos prints, com links relativos. Confira se toda imagem citada existe.
+3. Uma linha dizendo o que você limpou e o que ficou (só se algo não pôde ser limpo).

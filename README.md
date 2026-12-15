@@ -1,13 +1,13 @@
 # agente-qa
 
-Agente de QA para o Claude Code. Ele testa um card do Jira no navegador e entrega um relatório `.md` para a QA.
+Agente de QA para o Claude Code. Ele testa um card do Jira no navegador (painel web) ou no emulador Android (cards do app Campo) e entrega um relatório `.md` para a QA.
 
 Fluxo:
 1. Lê o card no Jira e o diff da branch.
 2. Explica a funcionalidade e propõe a lista de testes.
-3. **Espera você aprovar.**
-4. Sobe o ambiente e **para no login**.
-5. Testa cada item com Playwright, tira prints e compara o visual.
+3. Sobe o ambiente, entra com o usuário do local e cria os cenários no banco local.
+4. Segue sozinho, sem parar para perguntar.
+5. Testa cada item com Playwright (web) ou `adb` no emulador (app), tira prints e compara o visual.
 6. Entrega a tabela de vereditos e o relatório.
 
 ## Instalar
@@ -37,6 +37,7 @@ Quando instalado como plugin, o comando pode aparecer com o prefixo do plugin (`
 - `gh` CLI logado (`gh auth login`), com acesso aos repositórios da empresa.
 - Na primeira vez que o agente usar o Jira, o MCP da Atlassian abre o navegador para você autorizar.
 - O ambiente local rodando (api e banco), ou a URL de um preview.
+- Para cards do app Campo: Android SDK com `adb` e o emulador (AVD `Pixel_5`), o repositório `Campo` com `npm install` feito e a build de desenvolvimento instalada no emulador (`npx expo run:android`). iOS não é testado no Linux.
 
 ## MCPs que o plugin configura
 
@@ -47,11 +48,16 @@ O GitHub é acessado pelo `gh` CLI. Se você já tem esses MCPs configurados com
 
 ## Regras do agente
 
-- Não altera código: só lê o diff e usa um worktree temporário.
-- Não altera dados do banco: os cenários são simulados no navegador.
-- Sempre aponta o frontend para uma api explícita (local ou homologação), nunca para produção.
-- Não comenta no Jira nem no PR sem pedir.
-- Nunca escreve senha em relatório ou arquivo.
+Ele trabalha sozinho do começo ao fim: não para para pedir aprovação nem confirmação.
+
+- Testa no ambiente **local** por padrão; homologação só se você passar a URL. Produção, nunca.
+- Entra com o usuário padrão do local (`readme.md` da api).
+- Cria os cenários que faltarem **só no banco local** (pela tela, pela api ou por SQL), registra tudo em `cenarios.sql` e desfaz no fim.
+- Não altera o código do dev: usa diff e worktree temporário.
+- Só faz build local de debug; nada de `eas build` ou build de produção.
+- Não comenta no Jira nem no PR e não faz push: isso vira sugestão no relatório.
+- Os limites não ficam só no texto: o hook `guarda-qa.sh` bloqueia as ações proibidas enquanto a skill roda, e `allowed-tools` libera os comandos de teste sem pedir permissão.
+- Limpa sozinho o que subiu (Metro, frontend, emulador, worktrees) e não escreve senha no relatório.
 
 ## Estrutura
 
@@ -64,7 +70,15 @@ plugins/qa-card/
     ├── SKILL.md              ← o fluxo
     ├── AMBIENTE.md           ← repositórios, scripts, feature flags da empresa
     ├── TECNICAS.md           ← como simular cenários e medir no navegador
-    └── RELATORIO-MODELO.md   ← o modelo do relatório
+    ├── TECNICAS-APP.md       ← como tocar, medir e inspecionar áudio no emulador Android
+    ├── RELATORIO-MODELO.md   ← o modelo do relatório
+    └── scripts/
+        ├── guarda-qa.sh            ← hook: bloqueia produção, push, eas build, docker destrutivo, SQL fora do local
+        ├── preparar-app.sh         ← pré-voo do app (aparelho, portas, api, Metro, ambiente)
+        ├── confere-ambiente-app.sh ← só passa se o app estiver na api local
+        ├── digitar-credencial.sh   ← digita o usuário do local sem a senha passar pelo comando
+        ├── sql-local.sh            ← única porta de escrita no banco local (confere o destino, --safe-updates)
+        └── medir-audio.sh          ← mede players, sessão de mídia e foco de áudio (falha alto)
 ```
 
 Para adaptar a outro sistema, troque o `AMBIENTE.md`.

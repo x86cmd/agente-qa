@@ -4,7 +4,7 @@ Use com `browser_run_code_unsafe` (recebe `page`) ou `browser_evaluate` (roda na
 
 ## Prints
 
-- O Playwright MCP só grava dentro das pastas permitidas (a pasta do projeto e `.playwright-mcp`). Use caminho relativo: `.playwright-mcp/ptf-XXXX/01-nome.png`.
+- O Playwright MCP só grava dentro das pastas permitidas (a pasta do projeto e `.playwright-mcp`). Salve com caminho relativo (`ptf-xxxx/01-nome.png`) e, se o arquivo não cair na pasta do card (SKILL.md), mova com `mv`. Confira com `ls` antes de citar no relatório.
 - Para print de perto, use `clip` com a caixa do elemento e `scale: 'device'`. Para ampliar sem perder nitidez: `magick in.png -filter point -resize 500% out-x5.png`.
 
 ## Simular resposta da api (sem tocar no banco)
@@ -56,5 +56,5 @@ el => { const cs = getComputedStyle(el), r = el.getBoundingClientRect();
 
 ## Login e logout
 
-- Os campos de login são `textbox` "Email" e "Senha", e o botão é "Entrar".
+- Os campos de login são `textbox` "Email" e "Senha", e o botão é "Entrar". No local, use o usuário padrão (AMBIENTE.md) e digite você mesmo.
 - Com o menu antigo recolhido, "Sair" é um `li[aria-label="Sair"]`.

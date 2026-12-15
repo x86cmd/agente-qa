@@ -19,7 +19,7 @@ Salve como `RELATORIO-QA-<CHAVE>.md` na pasta dos prints. Imagens com link relat
 | Critério | Situação |   ← um por linha, com ✅ ⚠️ ❌ e onde falha
 
 ## 2. Ambiente
-Branch e commit, api usada (local ou homolog), endereço, usuário (sem senha), navegador e tamanhos de tela.
+Branch e commit, api usada (local ou homolog), endereço, usuário (sem senha), navegador e tamanhos de tela. Decisões tomadas sozinho (ambiente, recompilação, contornos). No app: emulador e versão do Android, versão da build instalada e o que ficou sem teste (ex.: iOS).
 
 ## 3. Como funciona (regra)
 Quando aparece, quando some, de onde vem a informação, onde fica na tela.
@@ -38,7 +38,7 @@ Comparações visuais em tabela (cor, formato, tamanho, posição, animação), 
 Coisas estranhas notadas fora da lista, comportamentos de regra discutíveis e erros que já existiam.
 
 ## 8. Como os cenários foram preparados
-| Cenário | Como foi criado |   ← deixar claro que nenhum dado do banco foi alterado
+| Cenário | Como foi criado (tela, api ou SQL no banco local) | Desfeito? |   ← liste tudo do cenarios.sql e confirme a limpeza
 
 ## 9. Evidências
 | Arquivo | O que mostra |
