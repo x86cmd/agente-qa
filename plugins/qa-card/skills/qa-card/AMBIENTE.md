@@ -22,11 +22,28 @@ ln -s "$PWD/painel/node_modules" <scratchpad>/frontend-ptf-XXXX/painel/node_modu
 cd <scratchpad>/frontend-ptf-XXXX/painel
 npm run start:local      # api local :9000  (credenciais locais)
 npm run start:homolog    # api de homologação (credenciais de homolog)
+# api da branch do card (api-branch.sh), quando o card também muda a api:
+VITE_APP_API_URL=http://localhost:9001 VITE_NIA_CHAT_URL=http://localhost:3002 npx vite --port 3000
 ```
 
 - O padrão do `config.js` sem variável é a api de **produção**. Sempre use um dos scripts acima.
 - `start:production` e `build:prod` são proibidos.
 - O worktree em `<scratchpad>` é temporário. Na limpeza, remova com `git worktree remove --force`.
+
+## Cards que mudam mais de um repositório
+
+O `achar-branch.sh` mostra a branch do card em cada repositório. Teste a combinação que vai para produção junta:
+
+| O card muda | Api | Tela |
+|---|---|---|
+| só front | a do dev (9000) | front da branch |
+| só app | a do dev (9000) | app da branch |
+| só api | da branch (`api-branch.sh`, 9001) | chamadas diretas (TECNICAS-API.md) e, se a rota tem tela, front ou app da `master`/`homolog` apontando para a 9001 |
+| api + front | da branch (9001) | front da branch com `VITE_APP_API_URL=http://localhost:9001` |
+| api + app | da branch (9001) | app da branch com `preparar-app.sh --api-porta 9001` |
+
+- Quando a api muda, teste também a tela **antiga** contra a api nova (front ou app da branch principal apontando para a 9001): se o front ou o app forem publicados depois da api, é essa combinação que o cliente vê.
+- Se a branch do front ou do app depende de uma rota nova e o card não tem branch na api, isso é uma falha a registrar (a rota não existe).
 
 ## Feature flags
 
@@ -55,7 +72,7 @@ No celular, o menu novo esconde ícones da barra superior e move itens para o me
 Card do app: label `app-campo` ou campo "GitHub / Projetos" = `Campo`. Ele é testado no **emulador Android**, não no navegador.
 
 - Repositório `Campo`, branch principal `origin/homolog` (as branches de card saem dela e o diff é contra ela).
-- Emulador: AVD `Pixel_5` (`QA_AVD`; Android 35, x86_64), em `$ANDROID_HOME/emulator/emulator`. Já tem Chrome e YouTube Music.
+- Emulador: AVD `Pixel_5` (`QA_AVD`; Android 35, x86_64), em `$ANDROID_HOME/emulator/emulator`. Já tem Chrome.
 - Pacote: `com.fastbuilt.campo`. A build instalada é de **desenvolvimento** (`expo-dev-client`): o JavaScript vem do Metro da branch.
 - iOS só roda em Mac com Xcode; o agente não testa iOS. Itens de iOS ficam como **não testado aqui**, para teste manual no iPhone.
 
@@ -114,7 +131,7 @@ scripts/preparar-app.sh
 - Para trocar de ambiente: na tela de login, toque **5 vezes na logo** e escolha **Local**.
 - `Local` usa a api na porta 9000 do host do Metro. Com o Metro aberto por `127.0.0.1:8081`, precisa do `adb reverse tcp:9000`, senão dá "Network Error".
 - **Sessão:** no começo, saia e entre de novo (token novo). Se no meio de um item aparecer a tela de login (sessão vencida, o app desloga sozinho), rode o pré-voo, entre de novo e **refaça o item inteiro**. As vistorias locais ficam no SQLite do usuário (`files/SQLite/campo-<guid>`) e voltam ao logar com o mesmo usuário.
-- Sincronizar uma vistoria grava no banco local: pode, se o cenário pedir. Anote no registro de cenários. Uma vistoria que veio desatualizada da api (ex.: sem `orientation_videos_count`) se atualiza sincronizando, ou esquecendo e baixando de novo.
+- Sincronizar uma vistoria grava no banco local: pode, se o cenário pedir. Anote no registro de cenários. Uma vistoria que veio desatualizada da api se atualiza sincronizando, ou esquecendo e baixando de novo.
 
 ### Matriz de dispositivos (app)
 
@@ -123,15 +140,14 @@ scripts/preparar-app.sh
 | Retrato | sempre | não testado aqui |
 | App em segundo plano e de volta | quando o card fala de ciclo de vida, áudio ou sessão | não testado aqui |
 
-### Dados do app que a skill precisa saber
+### Controle do bug no app
 
-- O painel "Vídeo explicativo" aparece no ambiente da vistoria que tem vídeo de orientação na categoria.
-- O modal "Vídeos explicativos" fica no **Menu** da tela da vistoria e só aparece se a vistoria veio da api com `readonly_properties.orientation_videos_count > 0`.
-- **Controle do bug** (feito primeiro; ver SKILL.md): suba um segundo worktree em `origin/homolog` (ou no merge-base), pare o Metro da branch e suba o de homolog na mesma porta. Recarregue com `adb shell am force-stop com.fastbuilt.campo` e o link do dev client. A mesma build serve se não houver mudança nativa.
+Feito primeiro (ver SKILL.md): suba um segundo worktree em `origin/homolog` (ou no merge-base), pare o Metro da branch e suba o de homolog na mesma porta. Recarregue com `adb shell am force-stop com.fastbuilt.campo` e o link do dev client. A mesma build serve se não houver mudança nativa.
 
 ## Api e banco locais
 
 - A api local roda no container `fastbuilt-api` (porta 9000) e o banco no `fastbuilt-mariadb` (MariaDB, base `fastbuilt_production`, que apesar do nome é a **local**). Confira com `docker ps` e `curl -s -o /dev/null -w '%{http_code}' localhost:9000/features` (401 = no ar).
+- Esses containers rodam o código **da pasta do dev**, não da branch do card. Card que muda a api: suba a da branch com `scripts/api-branch.sh` (TECNICAS-API.md).
 - Se estiverem parados, religue **sem recriar**: `docker start fastbuilt-mariadb minio fastbuilt-gotenberg fastbuilt-api`. Anote o que você ligou, para desligar na limpeza. `docker compose up -d` **não** sobe a api: ela está no profile `api`. Se um container não existir, use `docker compose --profile api up -d --no-build`. **Nunca** use `--profile migrate` (roda seed no banco do dev), `down`, `-v` ou `volume rm`. O hook bloqueia.
 - **Usuário padrão do local** (web e app): `readme.md` da api, seção "Usuário padrão". Leia de lá na hora; a senha pode mudar.
 
@@ -152,7 +168,7 @@ Antes de escrever, leia o model em `api/src/models` e a migration da tabela. Seq
 **Registro obrigatório.** Tudo o que criar ou alterar vai para `<pasta-do-card>/cenarios.sql`, com o desfazer ao lado:
 
 ```sql
--- item 9: vistoria com vídeo de orientação
+-- item 9: vistoria em andamento
 INSERT INTO ... ;              -- criado: id 123
 -- desfazer: DELETE FROM ... WHERE id = 123;
 UPDATE ... SET x = 'novo' WHERE id = 45;   -- antes: x = 'velho'
@@ -164,7 +180,6 @@ Na limpeza, rode os "desfazer" na ordem inversa e confira com um `SELECT`. O rel
 - Só no `fastbuilt-mariadb` local. Nunca aponte SQL ou escrita para homolog ou produção.
 - Não apague nem altere dados que já existiam, a não ser para montar o cenário, e nesse caso volte ao valor original.
 
-### Exemplos do domínio
+### Feature flag
 
-- **Vídeo de orientação (Campo):** tabelas `inspection_orientation_videos` e `unit_inspection_category_videos` (migration `20260609120000-orientation-videos`). A api calcula `readonly_properties.orientation_videos_count` ao entregar a vistoria (`controllers/inspection/unit-inspection.js`).
-- **Feature flag:** prefira `page.route` em `/features` no navegador. Se precisar valer para a api também, mude a flag no banco e registre.
+Prefira `page.route` em `/features` no navegador. Se precisar valer para a api ou para o app, mude a flag no banco pelo `sql-local.sh` e registre no `cenarios.sql`.

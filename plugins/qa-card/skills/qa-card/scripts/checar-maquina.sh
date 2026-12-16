@@ -53,6 +53,11 @@ if qa_tem docker && docker info >/dev/null 2>&1; then
     esac
   done
 fi
+if qa_tem docker && docker inspect "$QA_API_CONTAINER" >/dev/null 2>&1; then
+  ok "imagem da api para subir a branch do card: $(docker inspect -f '{{.Config.Image}}' "$QA_API_CONTAINER")"
+fi
+B=$(curl -s -o /dev/null -m 3 -w '%{http_code}' "localhost:$QA_API_BRANCH_PORT/features" 2>/dev/null || true)
+[ "$B" = 000 ] || aviso "porta $QA_API_BRANCH_PORT (api da branch) já está ocupada; ajuste QA_API_BRANCH_PORT no config ou pare o que está lá"
 API=$(curl -s -o /dev/null -m 5 -w '%{http_code}' "localhost:$QA_API_PORT/features" 2>/dev/null || true)
 case "$API" in 200|401) ok "api local respondendo na porta $QA_API_PORT";; *) aviso "api local não responde na porta $QA_API_PORT (o agente tenta ligar os containers)";; esac
 
@@ -76,7 +81,6 @@ else
 fi
 qa_tem sqlite3 && ok "sqlite3" || sem_app "sqlite3 não instalado (confere o ambiente do app)"
 if [ -n "${QA_CAMPO_DIR:-}" ] && eh_git "$QA_CAMPO_DIR"; then ok "repositório Campo: $QA_CAMPO_DIR"; else sem_app "repositório Campo não encontrado"; fi
-qa_tem ffmpeg && ok "ffmpeg (testes de áudio)" || aviso "ffmpeg não instalado; testes de áudio do app ficam como não testado"
 case "$(uname -s)" in Linux|Darwin) ;; *) aviso "Windows: o modo app não foi testado aqui";; esac
 
 NAV=sim; [ "$FALTAS" -gt 0 ] && NAV=nao
@@ -93,6 +97,7 @@ QA_CAMPO_DIR=$QA_CAMPO_DIR
 QA_EVIDENCIAS=$QA_EVIDENCIAS
 QA_TMP=$QA_TMP
 QA_API_PORT=$QA_API_PORT
+QA_API_BRANCH_PORT=$QA_API_BRANCH_PORT
 QA_FRONT_PORT=$QA_FRONT_PORT
 QA_METRO_PORT=$QA_METRO_PORT
 QA_API_CONTAINER=$QA_API_CONTAINER
