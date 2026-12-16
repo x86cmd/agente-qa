@@ -4,17 +4,17 @@ Fatos do ambiente que não aparecem num único arquivo. Para scripts e portas ex
 
 ## Repositórios
 
-Todos em `/home/usuario/Documentos/X/trabalho/repositorios fast/src` (`api`, `frontend`, `Campo`). Algumas skills antigas citam outro caminho: use este.
+Ficam juntos numa pasta que muda de PC para PC: `<repos>` (`QA_REPOS` do RESUMO), com `api`, `frontend` e, se a máquina testa o app, `Campo`. Portas e nomes abaixo são os **padrões**; se o RESUMO mostrar outros valores, use os do RESUMO.
 
-- `api`: Node/Express + Sequelize. Local na porta **9000** (container `fastbuilt-api`, com MariaDB no docker).
-- `frontend/painel`: React + Vite. Sobe na porta **3000**.
+- `api`: Node/Express + Sequelize. Local na porta **9000** (`QA_API_PORT`; container `fastbuilt-api`, com MariaDB no docker).
+- `frontend/painel`: React + Vite. Sobe na porta **3000** (`QA_FRONT_PORT`).
 - Branch principal: `origin/master`. As branches de card fazem merge de `origin/homolog`.
 - Nome das branches: `PTF-XXXX-descricao`.
 
 ## Subir o frontend da branch do card
 
 ```bash
-cd frontend
+cd "<frontend>"
 git worktree add --detach <scratchpad>/frontend-ptf-XXXX origin/<branch-do-card>
 # se package.json e lockfiles forem iguais aos da pasta frontend, reaproveite as dependências:
 git diff HEAD origin/<branch-do-card> -- painel/package.json painel/yarn.lock painel/bun.lock
@@ -55,17 +55,17 @@ No celular, o menu novo esconde ícones da barra superior e move itens para o me
 Card do app: label `app-campo` ou campo "GitHub / Projetos" = `Campo`. Ele é testado no **emulador Android**, não no navegador.
 
 - Repositório `Campo`, branch principal `origin/homolog` (as branches de card saem dela e o diff é contra ela).
-- Emulador: AVD `Pixel_5` (Android 35, x86_64), em `$ANDROID_HOME/emulator/emulator`. Já tem Chrome e YouTube Music.
+- Emulador: AVD `Pixel_5` (`QA_AVD`; Android 35, x86_64), em `$ANDROID_HOME/emulator/emulator`. Já tem Chrome e YouTube Music.
 - Pacote: `com.fastbuilt.campo`. A build instalada é de **desenvolvimento** (`expo-dev-client`): o JavaScript vem do Metro da branch.
-- iOS não roda nesta máquina (Linux). Itens de iOS ficam como **não testado aqui**, para teste manual no iPhone.
+- iOS só roda em Mac com Xcode; o agente não testa iOS. Itens de iOS ficam como **não testado aqui**, para teste manual no iPhone.
 
 ### Subir o app da branch do card
 
-Scripts em `scripts/` (o SKILL.md passa o caminho completo). Ordem fixa: **compilar primeiro, emulador depois**. O PC tem 31 GB sem swap, e o emulador ligado durante um build Gradle já caiu por falta de memória.
+Só se o RESUMO disser `MODO_APP=sim`. Scripts em `scripts/` (o SKILL.md passa o caminho completo). Ordem fixa: **compilar primeiro, emulador depois**: o emulador ligado durante um build Gradle já caiu por falta de memória. Confira a memória livre com `free -m` antes (no Windows, pelo Gerenciador de Tarefas).
 
 ```bash
 # 1. worktree da branch (reaproveite node_modules só se package.json, package-lock.json e patches forem iguais; senão `npm ci` no worktree)
-cd Campo
+cd "<Campo>"
 git worktree add --detach <scratchpad>/campo-ptf-XXXX origin/<branch-do-card>
 git diff HEAD origin/<branch-do-card> -- package.json package-lock.json patches
 ln -s "$PWD/node_modules" <scratchpad>/campo-ptf-XXXX/node_modules
@@ -87,7 +87,7 @@ Vigie o build com a ferramenta Monitor (fim do log ou o processo), em vez de esp
 
 ```bash
 # 3. emulador + snapshot do estado inicial (a limpeza volta a ele)
-nohup $ANDROID_HOME/emulator/emulator -avd Pixel_5 -no-boot-anim -memory 2048 > <scratchpad>/emulator.log 2>&1 &
+nohup "$ANDROID_HOME/emulator/emulator" -avd <QA_AVD> -no-boot-anim -memory 2048 > <scratchpad>/emulator.log 2>&1 &
 adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done
 adb emu avd snapshot save qa-antes-ptf-XXXX
 for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 0; done

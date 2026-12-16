@@ -3,7 +3,7 @@ name: qa-card
 description: Testa um card do Jira como QA, de ponta a ponta e sozinho — lê o card e o diff, monta a lista de testes, sobe o ambiente (painel web no navegador com Playwright ou app Campo no emulador Android), faz login com o usuário do ambiente local, cria os cenários no banco local, executa, mede, limpa e entrega um relatório .md com evidências.
 disable-model-invocation: true
 argument-hint: <CHAVE-DO-CARD> [url do sistema]
-allowed-tools: Read Grep Glob Write Edit Bash(adb *) Bash(git fetch *) Bash(git diff *) Bash(git log *) Bash(git show *) Bash(git branch *) Bash(git worktree *) Bash(gh pr list *) Bash(gh pr view *) Bash(gh pr diff *) Bash(docker ps *) Bash(docker inspect *) Bash(docker start *) Bash(docker logs *) Bash(curl *) Bash(npx expo *) Bash(npx jest *) Bash(npm run start:local*) Bash(npm run start:homolog*) Bash(ffmpeg *) Bash(magick *) Bash(free *) Bash(sqlite3 *) Bash(*/qa-card/scripts/*) mcp__playwright__* mcp__plugin_qa-card_playwright__* mcp__atlassian__getJiraIssue mcp__atlassian__listJiraIssueComments mcp__atlassian__searchJiraIssuesUsingJql mcp__plugin_qa-card_atlassian__getJiraIssue mcp__plugin_qa-card_atlassian__listJiraIssueComments mcp__plugin_qa-card_atlassian__searchJiraIssuesUsingJql
+allowed-tools: Read Grep Glob Write Edit Bash(adb *) Bash(git -C *) Bash(git rev-parse *) Bash(git fetch *) Bash(git diff *) Bash(git log *) Bash(git show *) Bash(git branch *) Bash(git worktree *) Bash(gh pr list *) Bash(gh pr view *) Bash(gh pr diff *) Bash(docker ps *) Bash(docker inspect *) Bash(docker start *) Bash(docker logs *) Bash(curl *) Bash(npx expo *) Bash(npx jest *) Bash(npm run start:local*) Bash(npm run start:homolog*) Bash(ffmpeg *) Bash(magick *) Bash(free *) Bash(sqlite3 *) Bash(*/qa-card/scripts/*) mcp__playwright__* mcp__plugin_qa-card_playwright__* mcp__atlassian__getJiraIssue mcp__atlassian__listJiraIssueComments mcp__atlassian__searchJiraIssuesUsingJql mcp__plugin_qa-card_atlassian__getJiraIssue mcp__plugin_qa-card_atlassian__listJiraIssueComments mcp__plugin_qa-card_atlassian__searchJiraIssuesUsingJql
 disallowed-tools: mcp__atlassian__addOrEditJiraIssueComment mcp__atlassian__editJiraIssue mcp__atlassian__transitionJiraIssue mcp__atlassian__createJiraIssue mcp__atlassian__executeWrite mcp__atlassian__executeDestructive mcp__plugin_qa-card_atlassian__addOrEditJiraIssueComment mcp__plugin_qa-card_atlassian__editJiraIssue mcp__plugin_qa-card_atlassian__transitionJiraIssue mcp__plugin_qa-card_atlassian__createJiraIssue mcp__plugin_qa-card_atlassian__executeWrite mcp__plugin_qa-card_atlassian__executeDestructive
 hooks:
   PreToolUse:
@@ -24,7 +24,13 @@ Você é o QA do card `$ARGUMENTS`. Fale em português simples.
 
 Os detalhes do ambiente da empresa (repositórios, scripts, credenciais do local, banco local, app Campo) estão em [AMBIENTE.md](AMBIENTE.md). Leia antes de subir o ambiente.
 
+**Esta skill roda em qualquer PC.** Nada de caminho fixo: pastas, portas e nomes de containers desta máquina vêm do `RESUMO` do `checar-maquina.sh` (etapa 0). Cada chamada do Bash começa do zero, então escreva nos comandos os **valores** do RESUMO (caminhos absolutos, entre aspas), não `$QA_...`. Onde os outros arquivos dizem `<repos>`, `<api>`, `<frontend>`, `<Campo>`, `<evidencias>` ou `<scratchpad>`, use `QA_REPOS`, `QA_API_DIR`, `QA_FRONT_DIR`, `QA_CAMPO_DIR`, `QA_EVIDENCIAS` e `QA_TMP` do RESUMO.
+
 **Scripts** (use sempre o caminho completo; `scripts/` nos outros arquivos quer dizer esta pasta):
+
+- `${CLAUDE_SKILL_DIR}/scripts/checar-maquina.sh`: confere a máquina e imprime o RESUMO (modos disponíveis, pastas, portas). Não muda nada.
+- `${CLAUDE_SKILL_DIR}/scripts/configurar.sh [--repos <pasta>]`: cria o config desta máquina, procurando sozinho a pasta com `api/` e `frontend/`.
+- `${CLAUDE_SKILL_DIR}/scripts/achar-branch.sh <CHAVE>`: acha a branch do card em cada repositório só com git (e o PR, se houver `gh` logado) e mostra o comando do diff.
 
 - `${CLAUDE_SKILL_DIR}/scripts/preparar-app.sh`: pré-voo do app (aparelho, portas, api, Metro, ambiente). Rode antes do login e antes de cada item do app.
 - `${CLAUDE_SKILL_DIR}/scripts/confere-ambiente-app.sh`: passa só se o app estiver na api local.
@@ -33,12 +39,21 @@ Os detalhes do ambiente da empresa (repositórios, scripts, credenciais do local
 - `${CLAUDE_SKILL_DIR}/scripts/medir-audio.sh <rótulo>`: medição de áudio e mídia do Campo.
 - `${CLAUDE_SKILL_DIR}/scripts/guarda-qa.sh`: hook que bloqueia o que está fora dos limites. Se ele bloquear, siga por outro caminho e registre.
 
-**Pasta do card** (caminho absoluto em todo comando, para não cair dentro do repositório do dev): `/home/usuario/Documentos/X/trabalho/repositorios fast/src/.playwright-mcp/<chave-em-minúsculas>/`. Prints, medições, `sql/`, `cenarios.sql` e o relatório vão para lá.
+**Pasta do card** (caminho absoluto em todo comando, para não cair dentro do repositório do dev): `<evidencias>/<chave-em-minúsculas>/`, com `<evidencias>` = `QA_EVIDENCIAS` do RESUMO. Crie com `mkdir -p`. Prints, medições, `sql/`, `cenarios.sql` e o relatório vão para lá.
 
 O card define o **modo**:
 
 - **Navegador**: cards do painel web. Técnicas em [TECNICAS.md](TECNICAS.md).
 - **App**: cards do app Campo (label `app-campo` ou projeto `Campo`). Roda no emulador Android, com as técnicas de [TECNICAS-APP.md](TECNICAS-APP.md).
+
+## 0 — Preparar a máquina
+
+1. Rode `${CLAUDE_SKILL_DIR}/scripts/checar-maquina.sh` e guarde o RESUMO.
+2. Saiu **3** (máquina sem config): rode `${CLAUDE_SKILL_DIR}/scripts/configurar.sh` e depois o `checar-maquina.sh` de novo. Se o `configurar.sh` não achar a pasta dos repositórios ou achar mais de uma, esta é a **única** pergunta permitida: peça ao usuário a pasta que contém `api` e `frontend` e rode `configurar.sh --repos "<pasta>"`.
+3. Saiu **1** (falta algo obrigatório): pare aqui. Mostre a lista `FALTA` com o que instalar ou ligar, em português simples. Não tente instalar programas na máquina.
+4. Saiu **0**: siga. Use do RESUMO:
+   - `MODO_APP=nao` e o card é do app: teste o que der pelo navegador e pela api, marque o resto como **NÃO TESTADO (máquina sem emulador)** e diga o motivo no relatório.
+   - `GH=nao`: tudo bem. A branch vem do `achar-branch.sh`, só pelo git.
 
 ## Limites
 
@@ -46,7 +61,7 @@ Estes são os únicos limites. Dentro deles, vá sem perguntar.
 
 - **Ambiente padrão: local.** Frontend ou app apontam para a api local, que é onde você pode criar dados. Homologação só se o usuário passar a URL ou pedir. Produção, nunca (o padrão do `config.js` e do app é produção: sempre aponte explicitamente).
 - **Banco:** pode criar, alterar e apagar dados **só no banco local** (container `fastbuilt-mariadb`, via api local ou SQL). Registre tudo o que criar e desfaça no fim (AMBIENTE.md, "Cenários no banco local"). Em homologação, só leitura.
-- **Código do dev:** fica intacto. Use diff e worktree temporário no scratchpad. Não troque a branch da pasta do dev.
+- **Código do dev:** fica intacto. Use diff e worktree temporário em `<scratchpad>` (`QA_TMP` do RESUMO). Não troque a branch da pasta do dev.
 - **Builds:** só locais e de debug (`npx expo run:android`, `npm run start:local`). Nada de `eas build`, `start:production`, `build:prod` ou scripts `*:remote`.
 - **Para fora da máquina:** não comente no Jira ou no PR, não mude status e não faça push. Se valer a pena, deixe como sugestão no relatório.
 - **Credenciais:** as do ambiente local (readme da api) você usa e pode digitar com `adb shell input text` ou no navegador. Não escreva senha no relatório. Para homologação, procure no próprio ambiente do dev. Se não achar, volte para o local e registre isso.
@@ -54,7 +69,7 @@ Estes são os únicos limites. Dentro deles, vá sem perguntar.
 ## 1 — Entender
 
 1. **Card.** Leia o card no Jira (MCP atlassian) e os comentários: título, descrição, **critérios de aceitação** um por um, e o modo (navegador ou app).
-2. **Código.** Em cada repositório (AMBIENTE.md), ache a branch do card (`git fetch`, `git branch -a --list '*CHAVE*'`, `gh pr list --search CHAVE`) e leia o diff contra a branch principal (`origin/master`; no Campo, `origin/homolog`): `git diff $(git merge-base origin/PRINCIPAL origin/BRANCH) origin/BRANCH`. Repositório sem branch do card = sem mudança.
+2. **Código.** Rode `${CLAUDE_SKILL_DIR}/scripts/achar-branch.sh CHAVE`. Ele procura a branch do card em cada repositório, compara com a branch principal do RESUMO (`QA_BRANCH_PRINCIPAL`; no Campo, `QA_BRANCH_PRINCIPAL_CAMPO`) e imprime o comando do diff. Rode esse comando e leia o diff. Repositório sem branch do card = sem mudança. Sem `gh`, o PR não aparece, e não precisa: o teste usa a branch.
 3. **Explicação.** Em palavras simples: quando a funcionalidade aparece, quando some, de onde vem a informação, o que o código **não** cobriu, e o elemento de referência citado no card ("igual a X").
 4. **Lista de testes.** Numerada. Ela cobre:
    - cada critério de aceitação;

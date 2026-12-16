@@ -3,7 +3,11 @@
 # Mostra players de áudio do Campo, quem está tocando, a sessão de mídia e o topo do foco.
 # Falha alto (exit 1) em vez de mostrar "nenhum player", que pareceria um PASSOU.
 set -uo pipefail
-PKG=com.fastbuilt.campo
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=config.sh
+. "$DIR/config.sh"
+qa_tem adb || { echo "ERRO: adb não instalado; modo app indisponível nesta máquina" >&2; exit 1; }
+PKG="$QA_APP_PACOTE"
 [ "$(adb devices | grep -c 'device$')" = 1 ] || [ -n "${ANDROID_SERIAL:-}" ] || { echo "ERRO: precisa de exatamente 1 aparelho" >&2; exit 1; }
 UID_C=$(adb shell dumpsys package $PKG | grep -m1 -oE 'appId=[0-9]+' | cut -d= -f2)
 [ -n "$UID_C" ] || { echo "ERRO: $PKG não instalado" >&2; exit 1; }
