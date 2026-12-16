@@ -38,21 +38,41 @@ Abra o `claude` no terminal e digite:
 /qa-card:qa-card PTF-1122 http://localhost:3000
 ```
 
-## O que você precisa ter
+## Roda em qualquer PC
 
-- Claude Code.
-- Node.js (o Playwright MCP roda com `npx`).
-- `gh` CLI logado (`gh auth login`), com acesso aos repositórios da empresa.
-- Na primeira vez que o agente usar o Jira, o MCP da Atlassian abre o navegador para você autorizar.
-- O ambiente local rodando (api e banco), ou a URL de um preview.
-- Para cards do app Campo: Android SDK com `adb` e o emulador (AVD `Pixel_5`), o repositório `Campo` com `npm install` feito e a build de desenvolvimento instalada no emulador (`npx expo run:android`). iOS não é testado no Linux.
+Nada no agente depende de um PC específico. Cada máquina tem o seu arquivo de configuração em `~/.config/qa-card/config.env`, com a pasta dos repositórios, as portas e os nomes dos containers.
+
+**Na primeira vez**, o próprio agente prepara a máquina: ele confere o que está instalado, procura sozinho a pasta que contém `api` e `frontend` e cria o config. Se não achar a pasta, pergunta uma vez. Depois disso ele não pergunta mais nada.
+
+Para conferir a máquina antes, sem rodar teste nenhum, peça ao Claude: *"rode o checar-maquina.sh do qa-card"*. Ele mostra o que está OK, o que falta e quais modos funcionam nesta máquina.
+
+### O que o PC precisa ter
+
+| | Para quê | Sem isso |
+|---|---|---|
+| Claude Code | rodar o agente | não roda |
+| Git, Node.js (com `npx`) e curl | ler o código, Playwright, conferir a api | não roda |
+| Docker rodando, com os containers da api e do banco | ambiente local | não roda |
+| Repositórios `api` e `frontend` clonados, com `npm install` no `frontend/painel` | subir o sistema | não roda |
+| `gh` CLI logado | mostrar o PR do card | acha a branch só pelo git |
+| ImageMagick (`magick`) | ampliar prints | usa o zoom do navegador |
+| Android SDK (`adb`, emulador com o AVD do config), `sqlite3` e o repositório `Campo` | testar cards do app | cards do app ficam como "não testado nesta máquina" |
+| ffmpeg | testes de áudio do app | esses itens ficam como "não testado" |
+
+Na primeira vez que o agente usar o Jira, o MCP da Atlassian abre o navegador para a pessoa autorizar com a conta dela.
+
+**Windows:** o Claude Code no Windows roda os comandos no Git Bash, então os scripts funcionam lá. O modo app ainda não foi testado no Windows.
+
+### Mudar a configuração
+
+Edite `~/.config/qa-card/config.env`. Para recriar do zero, apague o arquivo e rode o agente de novo. Para usar outro arquivo, defina a variável `QA_CARD_CONFIG`.
 
 ## MCPs que o plugin configura
 
 - `playwright`: navegador.
 - `atlassian`: Jira.
 
-O GitHub é acessado pelo `gh` CLI. Se você já tem esses MCPs configurados com outro nome, pode ficar com eles duplicados; nesse caso, desative um dos dois em `/mcp`.
+O GitHub é acessado pelo git (e pelo `gh` CLI, quando estiver logado). Se você já tem esses MCPs configurados com outro nome, pode ficar com eles duplicados; nesse caso, desative um dos dois em `/mcp`.
 
 ## Regras do agente
 
@@ -81,6 +101,10 @@ plugins/qa-card/
     ├── TECNICAS-APP.md       ← como tocar, medir e inspecionar áudio no emulador Android
     ├── RELATORIO-MODELO.md   ← o modelo do relatório
     └── scripts/
+        ├── config.sh               ← lê o config da máquina (~/.config/qa-card/config.env)
+        ├── configurar.sh           ← cria o config, procurando a pasta dos repositórios
+        ├── checar-maquina.sh       ← confere a máquina e diz quais modos funcionam
+        ├── achar-branch.sh         ← acha a branch do card só com git (gh é opcional)
         ├── guarda-qa.sh            ← hook: bloqueia produção, push, eas build, docker destrutivo, SQL fora do local
         ├── preparar-app.sh         ← pré-voo do app (aparelho, portas, api, Metro, ambiente)
         ├── confere-ambiente-app.sh ← só passa se o app estiver na api local
@@ -89,4 +113,4 @@ plugins/qa-card/
         └── medir-audio.sh          ← mede players, sessão de mídia e foco de áudio (falha alto)
 ```
 
-Para adaptar a outro sistema, troque o `AMBIENTE.md`.
+Para adaptar a outro PC, basta o config da máquina. Para adaptar a outro sistema, troque o `AMBIENTE.md` e os padrões do `scripts/config.sh`.

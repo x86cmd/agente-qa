@@ -2,9 +2,11 @@
 # Hook PreToolUse da skill qa-card. Só vale enquanto a skill está ativa.
 # Sai 2 = bloqueia e devolve o motivo ao agente (ele segue por outro caminho, sem perguntar ao usuário).
 IN=$(cat)
-campo() { python3 -I -c 'import json,sys
-d=json.loads(sys.argv[1]); k=sys.argv[2]
-print(d.get("tool_name","") if k=="tool" else (d.get("tool_input") or {}).get(k,""))' "$IN" "$1" 2>/dev/null; }
+# Lê o JSON do hook com node (o Playwright MCP já exige node; python3 nem sempre existe, ex.: Windows).
+command -v node >/dev/null 2>&1 || { echo "qa-card: node não encontrado; bloqueando por segurança" >&2; exit 2; }
+campo() { node -e 'let d={};try{d=JSON.parse(process.argv[1])}catch(e){}
+const k=process.argv[2];const v=k==="tool"?d.tool_name:(d.tool_input||{})[k];
+process.stdout.write(typeof v==="string"?v:"")' "$IN" "$1" 2>/dev/null; }
 TOOL=$(campo tool); CMD=$(campo command); URL=$(campo url)
 bloq() { echo "qa-card bloqueou: $1. Respeite os Limites do SKILL.md, siga por outro caminho e registre no relatório." >&2; exit 2; }
 
