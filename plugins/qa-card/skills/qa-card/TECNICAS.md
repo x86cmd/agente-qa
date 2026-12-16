@@ -26,8 +26,6 @@ await page.route('**/banners/**', r =>
 await page.unrouteAll({ behavior: 'ignoreErrors' });
 ```
 
-- **Banners:** `/banners/active` precisa de cabeçalho `etag` e `dismissed: false`. Sem etag, o banner conta como dispensado e o sino não acende. O banner abre uma modal sozinho a cada carregamento: feche com `Escape` (fechar simples) antes de clicar em outra coisa, ou remova a rota antes de navegar.
-
 ## Estado do cliente
 
 ```js
