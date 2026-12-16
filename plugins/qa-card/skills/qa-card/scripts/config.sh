@@ -55,7 +55,10 @@ if [ -z "${ANDROID_HOME:-}" ]; then
   done
 fi
 if [ -n "${ANDROID_HOME:-}" ]; then
-  case ":$PATH:" in *":$ANDROID_HOME/platform-tools:"*) ;; *) export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH";; esac
+  for d in "$ANDROID_HOME/emulator" "$ANDROID_HOME/platform-tools"; do
+    case ":$PATH:" in *":$d:"*) ;; *) [ -d "$d" ] && export PATH="$d:$PATH";; esac
+  done
+  unset d
 fi
 
 qa_tem() { command -v "$1" >/dev/null 2>&1; }
