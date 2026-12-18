@@ -3,8 +3,8 @@ name: qa-card
 description: Testa um card do Jira como QA, de ponta a ponta e sozinho — lê o card e o diff, monta a lista de testes, sobe o ambiente da branch (api, painel web no navegador com Playwright, app Campo no emulador Android, ou a combinação que o card muda), escreve as ferramentas de teste que faltarem, faz login com o usuário do ambiente local, cria os cenários no banco local, executa, mede, limpa e entrega um relatório .md com evidências.
 disable-model-invocation: true
 argument-hint: <CHAVE-DO-CARD> [url do sistema]
-allowed-tools: Read Grep Glob Write Edit Bash(adb *) Bash(git -C *) Bash(git rev-parse *) Bash(git fetch *) Bash(git diff *) Bash(git log *) Bash(git show *) Bash(git branch *) Bash(git worktree *) Bash(gh pr list *) Bash(gh pr view *) Bash(gh pr diff *) Bash(docker ps *) Bash(docker inspect *) Bash(docker start *) Bash(docker logs *) Bash(curl *) Bash(npx expo *) Bash(npx jest *) Bash(npm run start:local*) Bash(npm run start:homolog*) Bash(VITE_APP_API_URL=http://localhost* npx vite *) Bash(npm ci*) Bash(node */ferramentas/*) Bash(bash */ferramentas/*) Bash(python3 */ferramentas/*) Bash(magick *) Bash(free *) Bash(sqlite3 *) Bash(*/qa-card/scripts/*) mcp__playwright__* mcp__plugin_qa-card_playwright__* mcp__atlassian__getJiraIssue mcp__atlassian__listJiraIssueComments mcp__atlassian__searchJiraIssuesUsingJql mcp__plugin_qa-card_atlassian__getJiraIssue mcp__plugin_qa-card_atlassian__listJiraIssueComments mcp__plugin_qa-card_atlassian__searchJiraIssuesUsingJql
-disallowed-tools: mcp__atlassian__addOrEditJiraIssueComment mcp__atlassian__editJiraIssue mcp__atlassian__transitionJiraIssue mcp__atlassian__createJiraIssue mcp__atlassian__executeWrite mcp__atlassian__executeDestructive mcp__plugin_qa-card_atlassian__addOrEditJiraIssueComment mcp__plugin_qa-card_atlassian__editJiraIssue mcp__plugin_qa-card_atlassian__transitionJiraIssue mcp__plugin_qa-card_atlassian__createJiraIssue mcp__plugin_qa-card_atlassian__executeWrite mcp__plugin_qa-card_atlassian__executeDestructive
+allowed-tools: Read Grep Glob Write Edit Bash(adb *) Bash(git -C *) Bash(git rev-parse *) Bash(git fetch *) Bash(git diff *) Bash(git log *) Bash(git show *) Bash(git branch *) Bash(git worktree *) Bash(gh pr list *) Bash(gh pr view *) Bash(gh pr diff *) Bash(docker ps *) Bash(docker inspect *) Bash(docker start *) Bash(docker logs *) Bash(curl *) Bash(npx expo *) Bash(npx jest *) Bash(npm run start:local*) Bash(npm run start:homolog*) Bash(VITE_APP_API_URL=http://localhost* npx vite *) Bash(npm ci*) Bash(node */ferramentas/*) Bash(bash */ferramentas/*) Bash(python3 */ferramentas/*) Bash(magick *) Bash(free *) Bash(sqlite3 *) Bash(*/qa-card/scripts/*) mcp__playwright__* mcp__plugin_qa-card_playwright__* mcp__atlassian__getJiraIssue mcp__atlassian__listJiraIssueComments mcp__atlassian__searchJiraIssuesUsingJql mcp__plugin_qa-card_atlassian__getJiraIssue mcp__plugin_qa-card_atlassian__listJiraIssueComments mcp__plugin_qa-card_atlassian__searchJiraIssuesUsingJql mcp__atlassian__addOrEditJiraIssueComment mcp__plugin_qa-card_atlassian__addOrEditJiraIssueComment
+disallowed-tools: mcp__atlassian__editJiraIssue mcp__atlassian__transitionJiraIssue mcp__atlassian__createJiraIssue mcp__atlassian__executeWrite mcp__atlassian__executeDestructive mcp__plugin_qa-card_atlassian__editJiraIssue mcp__plugin_qa-card_atlassian__transitionJiraIssue mcp__plugin_qa-card_atlassian__createJiraIssue mcp__plugin_qa-card_atlassian__executeWrite mcp__plugin_qa-card_atlassian__executeDestructive
 hooks:
   PreToolUse:
     - matcher: "Bash|.*browser_navigate|Write|Edit|MultiEdit|NotebookEdit"
@@ -70,7 +70,7 @@ Estes são os únicos limites. Dentro deles, vá sem perguntar.
 - **Código do dev:** fica intacto. Use diff e worktree temporário em `<scratchpad>` (`QA_TMP` do RESUMO). Não troque a branch da pasta do dev nem escreva nela (o hook bloqueia). Não pare nem reinicie a api do dev: a da branch sobe ao lado.
 - **Máquina:** não instale programas (`sudo`, `apt`, `npm -g`, `pip install`). Se faltar um, use o que existe ou marque o item como NÃO TESTADO, dizendo o que instalar.
 - **Builds:** só locais e de debug (`npx expo run:android`, `npm run start:local`). Nada de `eas build`, `start:production`, `build:prod` ou scripts `*:remote`.
-- **Para fora da máquina:** não comente no Jira ou no PR, não mude status e não faça push. Se valer a pena, deixe como sugestão no relatório.
+- **Para fora da máquina:** a única escrita permitida é **um comentário de QA no card do Jira**, no fim (etapa 5). Não comente no PR, não mude status, não edite o card e não faça push.
 - **Credenciais:** as do ambiente local (readme da api) você usa e pode digitar com `adb shell input text` ou no navegador. Não escreva senha no relatório. Para homologação, procure no próprio ambiente do dev. Se não achar, volte para o local e registre isso.
 
 ## Ferramentas
@@ -135,3 +135,18 @@ Cada item termina com um veredito: **PASSOU**, **FALHOU**, **PASSOU com ressalva
    - **coisas estranhas** fora da lista.
 2. O relatório segue o [RELATORIO-MODELO.md](RELATORIO-MODELO.md), salvo na pasta dos prints, com links relativos. Confira se toda imagem citada existe.
 3. Uma linha dizendo o que você limpou e o que ficou (só se algo não pôde ser limpo).
+
+## 5 — Comentar no Jira
+
+Com o relatório salvo, comente no card com `addOrEditJiraIssueComment`, em markdown, no formato dos comentários de QA que já existem no PTF:
+
+- título: `**QA <CHAVE>: ✅ Aprovado**`, `**QA <CHAVE>: ⚠️ Aprovado com <n> falha(s) e <n> ressalva(s)**` ou `**QA <CHAVE>: ❌ Reprovado**`, com a data e o ambiente;
+- um parágrafo com o que passou;
+- as falhas, com os passos para reproduzir;
+- as ressalvas para o PO, numeradas.
+
+No máximo umas 15 linhas, sem senha, token nem caminho da máquina. Se o card já tiver um comentário de QA desta rodada, não comente de novo.
+
+Depois, se existir `~/qa-card/fila.md`, mova a linha do card para "Testados" como `- [x] <CHAVE> | ✅/⚠️/❌ | comentado no Jira`.
+
+Se a ferramenta de comentar for bloqueada, mostre o texto pronto no chat e diga que falta comentar à mão.

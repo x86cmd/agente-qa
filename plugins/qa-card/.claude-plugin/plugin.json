@@ -1,6 +1,6 @@
 {
   "name": "qa-card",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Agente de QA: testa um card do Jira no navegador (Playwright) ou no emulador Android (app Campo) e entrega relatório .md com evidências.",
   "author": { "name": "x86cmd" }
 }
