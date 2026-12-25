@@ -1,6 +1,6 @@
 # Técnicas de teste na api
 
-Para cards que mudam o backend: regra, rota, cálculo, permissão, migration, cron, fila, PDF, e-mail. Também para a parte de api de um card misto (api + front, api + app). Todo cenário criado aqui é desfeito na limpeza.
+Para cards que mudam o backend: regra, rota, cálculo, permissão, migration, cron, fila, PDF, e-mail. Também para a parte de api de um card misto (api + front). Todo cenário criado aqui é desfeito na limpeza.
 
 ## Qual api testar
 
@@ -29,6 +29,7 @@ scripts/migrar-local.sh subir    <scratchpad>/api-ptf-XXXX <pasta-do-card>  # ro
 scripts/migrar-local.sh desfazer <scratchpad>/api-ptf-XXXX <pasta-do-card>  # na limpeza, da última para a primeira
 ```
 
+- O `subir` sai 4, sem aplicar nada, se alguma migration não tem `down`. Se o teste depende delas, use `--aceita-sem-volta` e registre no relatório que ficaram no banco.
 - Se aparecerem pendentes que **não** são do card (o banco do dev está atrás da `master`), elas também sobem e também são desfeitas. Registre no relatório.
 - Teste o `down` da migration do card: subir, desfazer e subir de novo. Um `down` quebrado é uma falha do card.
 - Seeds, nunca. Migrations fora do script são bloqueadas pelo hook.
@@ -54,7 +55,7 @@ Além dos critérios de aceitação:
 - **Entrada ruim:** campo faltando, tipo errado, id que não existe. O esperado é 4xx com mensagem, nunca 500.
 - **Permissão:** sem token (401), usuário de outra empresa ou perfil sem acesso (403 ou lista vazia), e o dado de outra empresa não vazar.
 - **Banco:** depois de cada escrita, confira com `SELECT` pelo `sql-local.sh` o que mudou de verdade (inclusive `deleted_at` em modelos paranoid).
-- **Contrato:** se o front ou o app consomem a rota, confira que os campos que eles leem continuam lá (procure o nome da rota em `<frontend>` e `<Campo>`).
+- **Contrato:** se o front consome a rota, confira que os campos que ele lê continuam lá (procure o nome da rota em `<frontend>`). O app Campo também consome a api: se a rota muda de formato, sugira no relatório rodar o `/qa-campo:qa-campo`.
 - **Erro no log:** `docker logs qa-api-9001 --since 5m` depois de cada item.
 
 ## Testes automatizados da branch
@@ -62,7 +63,9 @@ Além dos critérios de aceitação:
 Os testes da api rodam num MariaDB próprio (container `mariadb-inmemory`, porta 3905), separado do banco local:
 
 ```bash
-cd <scratchpad>/api-ptf-XXXX
+# worktree só para o Jest: no que o api-branch.sh usa, o container já criou node_modules como root
+git -C "<api>" worktree add --detach <scratchpad>/api-ptf-XXXX-jest origin/<branch-do-card>
+cd <scratchpad>/api-ptf-XXXX-jest
 ln -s "<api>/node_modules" node_modules     # só se package-lock.json for igual ao da pasta da api
 npx jest <caminho/do/arquivo.test.js>
 ```

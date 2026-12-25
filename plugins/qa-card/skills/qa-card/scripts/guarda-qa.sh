@@ -1,5 +1,5 @@
 #!/bin/bash
-# Hook PreToolUse da skill qa-card. Só vale enquanto a skill está ativa.
+# Hook PreToolUse das skills qa-card e qa-campo (arquivo idêntico nos dois plugins). Só vale enquanto a skill está ativa.
 # Sai 2 = bloqueia e devolve o motivo ao agente (ele segue por outro caminho, sem perguntar ao usuário).
 #
 # Olha três coisas:
@@ -10,12 +10,12 @@
 IN=$(cat)
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Lê o JSON do hook com node (o Playwright MCP já exige node; python3 nem sempre existe, ex.: Windows).
-command -v node >/dev/null 2>&1 || { echo "qa-card: node não encontrado; bloqueando por segurança" >&2; exit 2; }
+command -v node >/dev/null 2>&1 || { echo "guarda-qa: node não encontrado; bloqueando por segurança" >&2; exit 2; }
 campo() { node -e 'let d={};try{d=JSON.parse(process.argv[1])}catch(e){}
 const k=process.argv[2];const v=k==="tool"?d.tool_name:k==="cwd"?d.cwd:(d.tool_input||{})[k];
 process.stdout.write(typeof v==="string"?v:"")' "$IN" "$1" 2>/dev/null; }
 TOOL=$(campo tool); CMD=$(campo command); URL=$(campo url)
-bloq() { echo "qa-card bloqueou: $1. Respeite os Limites do SKILL.md, siga por outro caminho e registre no relatório." >&2; exit 2; }
+bloq() { echo "guarda-qa bloqueou: $1. Respeite os Limites do SKILL.md, siga por outro caminho e registre no relatório." >&2; exit 2; }
 # shellcheck source=config.sh
 . "$DIR/config.sh" 2>/dev/null
 
@@ -25,6 +25,13 @@ if [[ "$TOOL" == *browser_navigate* ]]; then
   [[ "$URL" == *homolog* ]] && exit 0
   [[ "$URL" =~ fastbuilt\.com\.br ]] && bloq "navegar para um sistema que não é local nem homolog ($URL)"
   exit 0
+fi
+
+# --- Jira: no executeWrite só o upload de anexo (prints e relatório do QA)
+if [[ "$TOOL" == *executeWrite* ]]; then
+  OP=$(campo name)
+  [ "$OP" = "uploadAttachmentToJiraIssue" ] && exit 0
+  bloq "operação de escrita no Atlassian que não é anexar evidência (${OP:-sem nome})"
 fi
 
 # --- Write / Edit: o código do dev fica intacto
@@ -73,6 +80,9 @@ while IFS= read -r tok; do
   F=$(realpath "$F" 2>/dev/null || echo "$F")
   case "$F" in "$DIR"/*) continue;; esac   # scripts do próprio plugin
   git -C "$(dirname "$F")" rev-parse --is-inside-work-tree >/dev/null 2>&1 && continue
+  # Pacote JavaScript baixado do Metro: é o código do app, lido como dado (grep). Só vale se nada o executa.
+  if [ "$(head -c 26 "$F" 2>/dev/null)" = 'var __BUNDLE_START_TIME__=' ] \
+    && ! grep -qE '\b(node|bash|sh|zsh|source|bun|deno|python3?|eval)\b|(^|[;&|] *)\. ' <<<"$CMD"; then continue; fi
   T=$(cat "$F" 2>/dev/null) || continue
   ONDE=" (no script $F)"
   regras "$T" "$ONDE"

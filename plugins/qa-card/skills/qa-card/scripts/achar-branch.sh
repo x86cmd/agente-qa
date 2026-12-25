@@ -1,6 +1,6 @@
 #!/bin/bash
 # uso: achar-branch.sh <CHAVE-DO-CARD>
-# Acha a branch do card em cada repositório (api, frontend, Campo) só com git.
+# Acha a branch do card em cada repositório (api, frontend) só com git.
 # Se o gh estiver logado, mostra também o PR. Não muda nada: só git fetch e leitura.
 set -uo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -11,7 +11,7 @@ CHAVE="${1:?uso: achar-branch.sh <CHAVE-DO-CARD>}"
 
 GH=nao; qa_tem gh && gh auth status >/dev/null 2>&1 && GH=sim
 ACHOU=0
-for par in "api:$QA_API_DIR:$QA_BRANCH_PRINCIPAL" "frontend:$QA_FRONT_DIR:$QA_BRANCH_PRINCIPAL" "Campo:$QA_CAMPO_DIR:$QA_BRANCH_PRINCIPAL_CAMPO"; do
+for par in "api:$QA_API_DIR:$QA_BRANCH_PRINCIPAL" "frontend:$QA_FRONT_DIR:$QA_BRANCH_PRINCIPAL"; do
   IFS=: read -r nome caminho principal <<<"$par"
   [ -n "$caminho" ] && git -C "$caminho" rev-parse --git-dir >/dev/null 2>&1 || { echo "== $nome: repositório não existe nesta máquina (pulando)"; continue; }
   echo "== $nome ($caminho)"
@@ -36,5 +36,5 @@ for par in "api:$QA_API_DIR:$QA_BRANCH_PRINCIPAL" "frontend:$QA_FRONT_DIR:$QA_BR
   fi
 done
 [ "$GH" = sim ] || echo "(gh indisponível: PRs não listados; a branch acima basta para o teste)"
-[ "$ACHOU" = 1 ] || echo "nenhuma branch com '$CHAVE' nos repositórios. Confira o nome da branch no card ou no PR."
+[ "$ACHOU" = 1 ] || echo "nenhuma branch com '$CHAVE' nos repositórios. Confira o nome da branch no card ou no PR; se o card for só do app, use /qa-campo:qa-campo."
 exit 0

@@ -22,11 +22,10 @@ if [ -f "$QA_CONFIG_FILE" ]; then
   unset linha nome valor
 fi
 
-# Pasta que contém os repositórios (api, frontend, Campo).
+# Pasta que contém os repositórios (api, frontend).
 export QA_REPOS="${QA_REPOS:-}"
 export QA_API_DIR="${QA_API_DIR:-${QA_REPOS:+$QA_REPOS/api}}"
 export QA_FRONT_DIR="${QA_FRONT_DIR:-${QA_REPOS:+$QA_REPOS/frontend}}"
-export QA_CAMPO_DIR="${QA_CAMPO_DIR:-${QA_REPOS:+$QA_REPOS/Campo}}"
 export QA_API_README="${QA_API_README:-${QA_API_DIR:+$QA_API_DIR/readme.md}}"
 
 # Onde ficam prints, relatórios e cenários (fora dos repositórios do dev).
@@ -38,29 +37,12 @@ export QA_TMP="${QA_TMP:-${TMPDIR:-/tmp}/qa-card}"
 export QA_API_PORT="${QA_API_PORT:-9000}"
 export QA_API_BRANCH_PORT="${QA_API_BRANCH_PORT:-9001}"   # api da branch do card (api-branch.sh)
 export QA_FRONT_PORT="${QA_FRONT_PORT:-3000}"
-export QA_METRO_PORT="${QA_METRO_PORT:-8081}"
 export QA_API_CONTAINER="${QA_API_CONTAINER:-fastbuilt-api}"
 export QA_DB_CONTAINER="${QA_DB_CONTAINER:-fastbuilt-mariadb}"
 export QA_DB_IMAGE="${QA_DB_IMAGE:-mariadb:}"        # prefixo aceito da imagem do banco
 export QA_DB_NAME="${QA_DB_NAME:-fastbuilt_production}" # apesar do nome, é o banco LOCAL
 export QA_CONTAINERS_EXTRAS="${QA_CONTAINERS_EXTRAS:-minio fastbuilt-gotenberg}"
 export QA_BRANCH_PRINCIPAL="${QA_BRANCH_PRINCIPAL:-master}"
-export QA_BRANCH_PRINCIPAL_CAMPO="${QA_BRANCH_PRINCIPAL_CAMPO:-homolog}"
-
-# App Campo (opcional).
-export QA_APP_PACOTE="${QA_APP_PACOTE:-com.fastbuilt.campo}"
-export QA_AVD="${QA_AVD:-Pixel_5}"
-if [ -z "${ANDROID_HOME:-}" ]; then
-  for d in "${ANDROID_SDK_ROOT:-}" "$HOME/Android/Sdk" "$HOME/Library/Android/sdk" "${LOCALAPPDATA:-}/Android/Sdk"; do
-    [ -n "$d" ] && [ -d "$d" ] && { export ANDROID_HOME="$d"; break; }
-  done
-fi
-if [ -n "${ANDROID_HOME:-}" ]; then
-  for d in "$ANDROID_HOME/emulator" "$ANDROID_HOME/platform-tools"; do
-    case ":$PATH:" in *":$d:"*) ;; *) [ -d "$d" ] && export PATH="$d:$PATH";; esac
-  done
-  unset d
-fi
 
 qa_tem() { command -v "$1" >/dev/null 2>&1; }
 

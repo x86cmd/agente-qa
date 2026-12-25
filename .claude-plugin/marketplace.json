@@ -4,13 +4,18 @@
     "name": "x86cmd"
   },
   "metadata": {
-    "description": "Agentes do Claude Code de x86cmd: QA de cards do Jira com Playwright."
+    "description": "Agentes do Claude Code de x86cmd: QA de cards do Jira (api e web; app Campo)."
   },
   "plugins": [
     {
       "name": "qa-card",
       "source": "./plugins/qa-card",
-      "description": "Agente de QA: testa um card do Jira no navegador (Playwright) ou no emulador Android (app Campo) e entrega relatório .md com evidências."
+      "description": "Agente de QA de api e painel web: testa um card do Jira na api e no navegador (Playwright) e entrega relatório .md com evidências, anexadas ao comentário no Jira."
+    },
+    {
+      "name": "qa-campo",
+      "source": "./plugins/qa-campo",
+      "description": "Agente de QA do app Campo: testa um card do Jira no emulador Android (adb) e entrega relatório .md com evidências, anexadas ao comentário no Jira."
     }
   ]
 }

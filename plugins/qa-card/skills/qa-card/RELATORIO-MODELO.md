@@ -19,7 +19,7 @@ Salve como `RELATORIO-QA-<CHAVE>.md` na pasta dos prints. Imagens com link relat
 | Critério | Situação |   ← um por linha, com ✅ ⚠️ ❌ e onde falha
 
 ## 2. Ambiente
-Branch e commit de cada repositório testado, qual api (do dev na 9000, da branch na 9001 ou homolog) e migrations aplicadas, endereço, usuário (sem senha), navegador e tamanhos de tela. Decisões tomadas sozinho (ambiente, recompilação, contornos). No app: emulador e versão do Android, versão da build instalada e o que ficou sem teste (ex.: iOS).
+Branch e commit de cada repositório testado, qual api (do dev na 9000, da branch na 9001 ou homolog) e migrations aplicadas, endereço, usuário (sem senha), navegador e tamanhos de tela. Decisões tomadas sozinho (ambiente, contornos). Se o card também muda o app Campo, diga que essa parte é do `/qa-campo:qa-campo`.
 
 ## 3. Como funciona (regra)
 Quando aparece, quando some, de onde vem a informação, onde fica na tela.
@@ -44,5 +44,5 @@ Coisas estranhas notadas fora da lista, comportamentos de regra discutíveis e e
 | Arquivo (em ferramentas/) | O que faz | Vale virar script do plugin? |   ← diga por quê, para a pessoa decidir
 
 ## 10. Evidências
-| Arquivo | O que mostra |
+| Arquivo | O que mostra | Anexado no Jira? |
 ```
