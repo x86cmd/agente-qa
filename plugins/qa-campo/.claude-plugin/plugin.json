@@ -1,0 +1,8 @@
+{
+  "name": "qa-campo",
+  "version": "0.1.0",
+  "description": "Agente de QA do app Campo: testa um card do Jira no emulador Android (adb) e entrega relatório .md com evidências, anexadas ao comentário no Jira.",
+  "author": {
+    "name": "x86cmd"
+  }
+}

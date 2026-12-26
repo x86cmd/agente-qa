@@ -16,7 +16,7 @@ EMAIL=$(sed -n '/^Login/{n;n;p;q}' "$README" | tr -d '\r ')
 SENHA=$(sed -n '/^Senha:/{n;n;p;q}' "$README" | tr -d '\r')
 [ -n "$EMAIL" ] && [ -n "$SENHA" ] || { echo "ERRO: usuário padrão não encontrado no readme" >&2; exit 1; }
 mkdir -p "$QA_TMP"; ARQ="$QA_TMP/token-$P"
-CORPO=$(node -e 'process.stdout.write(JSON.stringify({email:process.argv[1],password:process.argv[2]}))' "$EMAIL" "$SENHA")
+CORPO=$(node -e 'process.stdout.write(JSON.stringify({username:process.argv[1],password:process.argv[2]}))' "$EMAIL" "$SENHA")
 RESP=$(curl -s -m 20 -X POST "http://localhost:$P/auth/login" -H 'Content-Type: application/json' --data-binary @- <<<"$CORPO")
 TOKEN=$(node -e 'try{const d=JSON.parse(process.argv[1]);process.stdout.write(d.token||"")}catch(e){}' "$RESP")
 [ -n "$TOKEN" ] || { echo "ERRO: login falhou na porta $P (resposta: $(head -c 200 <<<"$RESP"))" >&2; exit 1; }

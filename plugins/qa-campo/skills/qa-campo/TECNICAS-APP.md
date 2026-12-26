@@ -1,12 +1,12 @@
 # Técnicas de teste no app (emulador Android)
 
-Para cards do app Campo. Tudo via `adb`; o Playwright não se aplica. Todo cenário criado aqui é desfeito na limpeza.
+Para cards do app Campo. Tudo via `adb`. Todo cenário criado aqui é desfeito na limpeza.
 
 ## Ver e tocar na tela
 
 ```bash
 adb exec-out screencap -p > "$CARD/01-nome.png"       # print ($CARD = pasta do card, caminho absoluto)
-adb shell uiautomator dump /sdcard/ui.xml && adb exec-out cat /sdcard/ui.xml > <scratchpad>/ui.xml
+scripts/ler-tela.sh <scratchpad>/ui.xml              # XML da tela atual; se sair 3, use o print <scratchpad>/ui.png
 # ache o elemento pelo text/content-desc no XML e toque no centro do bounds="[x1,y1][x2,y2]"
 adb shell input tap X Y
 adb shell input swipe X1 Y1 X2 Y2 300                                     # rolar
@@ -15,12 +15,26 @@ adb shell input keyevent KEYCODE_HOME                                     # app 
 adb shell monkey -p com.fastbuilt.campo -c android.intent.category.LAUNCHER 1   # trazer o app de volta
 ```
 
-- Releia o `uiautomator dump` depois de cada navegação: as coordenadas mudam.
+- Releia a tela com `ler-tela.sh` depois de cada navegação: as coordenadas mudam.
+- **Não use `uiautomator dump` direto.** Em tela com animação contínua (ex.: Agendas, com contador, mapa e barra de progresso) ele falha com "could not get idle state", às vezes saindo com código 0, e o arquivo da leitura anterior continua no aparelho: o `cat` devolve uma tela antiga como se fosse a atual. O `ler-tela.sh` apaga o antigo, confere o novo e, se falhar, sai 3 e deixa só o print.
 - A engrenagem do menu de desenvolvimento fica no canto superior direito, em cima do botão "Menu" da tela. Toque no Menu pela parte de cima do bounds (ex.: y≈140) e, se abrir o menu do Expo, feche no "Close".
+- O aviso de erro do modo de desenvolvimento, no rodapé, cobre as abas e engole toques. Feche-o (e registre o erro) antes de tocar embaixo.
 - Painéis que abrem e fecham (ex.: "Expandir"/"Recolher") guardam o estado. Leia o texto no dump antes de tocar.
 - No player com controles nativos, cada toque mostra ou esconde os controles. Faça **um toque por passo** e meça entre eles.
 - Vídeo em tela cheia e o player nativo às vezes não aparecem no dump. Use o print para achar o botão.
 - Prints vão para a pasta do card (caminho absoluto, ver SKILL.md), numerados.
+
+## Offline e pendências
+
+O `preparar-app.sh` roda o `app-pendencias.sh` antes de abrir o app e **sai 4** se achar modo offline ou envio pendente. Offline, a lista mostra dados velhos; ao reconectar, o app pode enviar para a api o que ficou guardado (as ações de chamado vão sozinhas, em segundo plano).
+
+1. Registre no relatório o que apareceu (fila e quantidade) e se já estava lá antes do teste.
+2. Decida. Se é resto de outro teste e o ambiente é local, pode seguir. Se o envio atrapalha o cenário, corte a rede antes (`svc wifi disable; svc data disable`): o Metro continua funcionando pelo `adb reverse`. Se o app não estiver no ambiente local, não reconecte: marque como NÃO TESTADO e diga por quê.
+3. Rode `preparar-app.sh --com-pendencias` uma vez. O que foi aceito fica anotado, e as próximas chamadas vão sem a opção: se pararem de novo, surgiu pendência nova. Use a opção também nos itens que criam pendência ou modo offline de propósito.
+
+- Não toque em "Toque para reconectar" nem em "Sincronizar" sem ter decidido.
+- "Forçar modo offline" vive só na memória do app: `force-stop` ou reabrir pelo link do dev client desliga e o app volta online. Para ficar offline com o app reabrindo, corte a rede.
+- Se o `app-pendencias.sh` avisar que não leu a tela, olhe o print: as filas são lidas do banco do app, mas o modo offline só aparece na tela.
 
 ## Login
 

@@ -54,7 +54,7 @@ cat > "$ARQ" <<EOF
 # Configuração do agente qa-card nesta máquina. Gerado por configurar.sh em $(date +%F).
 # Ajuste o que for diferente aqui. Comentários começam com #.
 
-# Pasta que contém os repositórios api, frontend e Campo
+# Pasta que contém os repositórios api e frontend (e Campo, se usar o qa-campo)
 QA_REPOS="$REPOS"
 
 # Onde salvar prints, relatórios e cenários de cada card
@@ -63,19 +63,13 @@ QA_EVIDENCIAS="$HOME/qa-card/evidencias"
 # Portas do ambiente local
 QA_API_PORT=9000
 QA_FRONT_PORT=3000
-QA_METRO_PORT=8081
 
 # Containers do docker local
 QA_API_CONTAINER=fastbuilt-api
 QA_DB_CONTAINER=fastbuilt-mariadb
 
-# Branches principais
+# Branch principal
 QA_BRANCH_PRINCIPAL=master
-QA_BRANCH_PRINCIPAL_CAMPO=homolog
-
-# App Campo (só se esta máquina tiver Android SDK e emulador)
-QA_AVD=Pixel_5
-# ANDROID_HOME=/caminho/do/Android/Sdk
 EOF
 echo "config criado: $ARQ"
 echo "próximo passo: $DIR/checar-maquina.sh"
